@@ -2,9 +2,6 @@ import json, discord
 from core.classes import Cog_Extension
 from discord.ext import commands
 
-with open('setting.json',mode='r',encoding='utf8') as jfile:#'r' means read
-    jdata = json.load(jfile)
-
 class Text_Interaction(Cog_Extension):
 
     @commands.command(help="test")

@@ -1,33 +1,28 @@
-import json, discord, random
+import json, discord, random, copy
 from core.classes import Cog_Extension
 from discord.ext import commands
 
-with open('setting.json',mode='r',encoding='utf8') as jfile:#'r' means read
-    jdata = json.load(jfile)
+class Server_Game_Data:
+    def __init__(self):
+        self.currgame:str = None
+        self.game = None
+        self.gameChannel:discord.TextChannel = None
 
 class Games(Cog_Extension):
     def __init__(self, bot):
         self.bot = bot
 
-        #{server_id(int):[currgame(str), game(class), gamechannel(discord.TextChannel)] , ...}
-        self.data = {}
+        self.data:dict[int,Server_Game_Data] = {}
 
-        self.guess_the_number = Guess_The_Number()
-        self.options = {"guess the number":self.guess_the_number}
+        self.options = {"guess the number":Guess_The_Number()}
 
     def init_data(self, guild_id:int):
-        self.data[guild_id] = [None, None, None]
+        self.data[guild_id] = Server_Game_Data()
 
 
     @commands.command(help="games avaliable")
     async def avaliable_games(self, ctx:commands.Context):
         try:
-            # output = ""
-            # for opt in self.options:
-            #     output += opt
-            #     output += "\n"
-
-            # await ctx.reply(output)
             embed=discord.Embed(title="Avaliable games", color=0x7ae4ff)
             temp = 1
 
@@ -43,21 +38,14 @@ class Games(Cog_Extension):
     @commands.command(help="play game from avaliable games")
     async def play_game(self, ctx:commands.Context, *name):
         try:
-            # if self.curr_game != None:
-            #     if ctx.channel == self.game_channel:
-            #         await ctx.reply("There's already a game going on")
-            #     else:
-            #         await ctx.reply(f"A game is taking place at {self.game_channel.name}")
-            #     return 
-            
             if self.data.get(ctx.guild.id) == None:
                 self.init_data(guild_id=ctx.guild.id)
 
-            if self.data.get(ctx.guild.id)[0] != None:
-                if ctx.channel == self.data.get(ctx.guild.id)[2]:
+            if self.data.get(ctx.guild.id).currgame != None:
+                if ctx.channel == self.data.get(ctx.guild.id).gameChannel:
                     await ctx.reply("There's already a game going on")
                 else:
-                    await ctx.reply(f"A game is taking place at {self.data.get(ctx.guild.id)[2].name}")
+                    await ctx.reply(f"A game is taking place at {self.data.get(ctx.guild.id).gameChannel.name}")
                 return
 
             name = list(name)
@@ -71,14 +59,10 @@ class Games(Cog_Extension):
                 await ctx.reply("This game doesn't seem to be in the avaliable game list gng")
                 return
             
-            # self.curr_game = option
-            # self.game = self.options[option]
-            # self.game.__init__()
-            # self.game_channel = ctx.channel
-            self.data.get(ctx.guild.id)[0] = option
-            self.data.get(ctx.guild.id)[1] = self.options[option]
-            self.data.get(ctx.guild.id)[1].__init__()
-            self.data.get(ctx.guild.id)[2] = ctx.channel
+            self.data.get(ctx.guild.id).currgame = option
+            self.data.get(ctx.guild.id).game = copy.deepcopy(self.options[option])
+            self.data.get(ctx.guild.id).game.__init__()
+            self.data.get(ctx.guild.id).gameChannel = ctx.channel
 
             await self.game_starting_words(ctx=ctx)
         except Exception as e:
@@ -87,7 +71,7 @@ class Games(Cog_Extension):
 
     async def game_starting_words(self,ctx:commands.Context):
         try:
-            if self.data.get(ctx.guild.id)[0] == "guess the number":
+            if self.data.get(ctx.guild.id).currgame == "guess the number":
                 txt = "Every one can participate\nsend a integer in this channel to start guessing"
 
             await ctx.reply(txt)
@@ -101,17 +85,15 @@ class Games(Cog_Extension):
             if self.data.get(ctx.guild.id) == None:
                 self.init_data(guild_id=ctx.guild.id)
 
-            if self.data.get(ctx.guild.id)[0] == None:
+            if self.data.get(ctx.guild.id).currgame == None:
                 await ctx.reply("There isn't actually any game going on right now")
                 return
 
-            if self.data.get(ctx.guild.id)[2] != ctx.channel:
-                await ctx.reply(f"Go to channel:{self.data.get(ctx.guild.id)[2].name} and use this command there")
+            if self.data.get(ctx.guild.id).gameChannel != ctx.channel:
+                await ctx.reply(f"Go to channel:{self.data.get(ctx.guild.id).gameChannel.name} and use this command there")
                 return
 
-            self.data.get(ctx.guild.id)[0] = None
-            self.data.get(ctx.guild.id)[1] = None
-            self.data.get(ctx.guild.id)[2] = None
+            self.data.get(ctx.guild.id).__init__()
             await ctx.reply("Successfully quit the game")
         except Exception as e:
             await ctx.reply("something has gone wrong")
@@ -123,10 +105,9 @@ class Games(Cog_Extension):
             if self.data.get(ctx.guild.id) == None:
                 self.init_data(guild_id=ctx.guild.id)
 
-            # await ctx.reply(f"current game: {self.data.get(ctx.guild.id)[0]}, channel: {self.data.get(ctx.guild.id)[2]}")
             embed=discord.Embed(title="Current Game Status", color=0x7ae4ff)
-            embed.add_field(name="current game", value=self.data.get(ctx.guild.id)[0], inline=True)
-            embed.add_field(name="channel", value=self.data.get(ctx.guild.id)[2], inline=True)
+            embed.add_field(name="current game", value=self.data.get(ctx.guild.id).currgame, inline=True)
+            embed.add_field(name="channel", value=self.data.get(ctx.guild.id).gameChannel, inline=True)
             await ctx.reply(embed=embed)
         except Exception as e:
             await ctx.reply("something has gone wrong")
@@ -137,33 +118,30 @@ class Games(Cog_Extension):
         if self.data.get(msg.guild.id) == None:
             self.init_data(guild_id=msg.guild.id)
 
-        if msg.channel != self.data.get(msg.guild.id)[2]:
+        if msg.channel != self.data.get(msg.guild.id).gameChannel:
             return
 
         if msg.author.bot:
             return 
         
-        if self.data.get(msg.guild.id)[0] == None:
+        if self.data.get(msg.guild.id).currgame == None:
             return
-        elif self.data.get(msg.guild.id)[0] == "guess the number":
+        elif self.data.get(msg.guild.id).currgame == "guess the number":
             try:
                 num = int(msg.content)
-                txt = self.data.get(msg.guild.id)[1].attempt(num=num)
-                await msg.channel.send(txt)
+                txt = self.data.get(msg.guild.id).game.attempt(num=num)
+                await msg.reply(txt)
                 if txt == "Correct!":
-                    
-                    self.data.get(msg.guild.id)[0] = None
-                    self.data.get(msg.guild.id)[1] = None
-                    self.data.get(msg.guild.id)[2] = None
+                    self.data.get(msg.guild.id).__init__()
             except ValueError:
-                #await msg.channel.send('valueerror')
                 pass
         else:
             await msg.channel.send('wtf')
 
 class Guess_The_Number:
     def __init__(self):
-        self.ceil = 1000000
+        # self.ceil = 1000000
+        self.ceil = 10
         self.floor = 0
         self.target = random.randint(self.floor,self.ceil)
         self.name = "guess the number"
