@@ -2,6 +2,9 @@ import json, discord, random, copy
 from core.classes import Cog_Extension
 from discord.ext import commands
 
+# every game class should have a parameter called "win"
+
+
 class Server_Game_Data:
     def __init__(self):
         self.currgame:str = None
@@ -14,7 +17,10 @@ class Games(Cog_Extension):
 
         self.data:dict[int,Server_Game_Data] = {}
 
-        self.options = {"guess the number":Guess_The_Number()}
+        self.options = {
+            "guess the number":Guess_The_Number(),
+            "3a2b" : Number_Wordle()
+        }
 
     def init_data(self, guild_id:int):
         self.data[guild_id] = Server_Game_Data()
@@ -73,6 +79,12 @@ class Games(Cog_Extension):
         try:
             if self.data.get(ctx.guild.id).currgame == "guess the number":
                 txt = "Every one can participate\nsend a integer in this channel to start guessing"
+            elif self.data.get(ctx.guild.id).currgame == "3a2b":
+                txt = "Every on can participate\n" \
+                "guess a 4 digit number based on the following hints\n" \
+                "'a' means the numbers you got it right and is in the right position\n" \
+                "'b' means the numbers you got it right but it's not in the right position\n" \
+                "4 numbers wont repeat"
 
             await ctx.reply(txt)
         except Exception as e:
@@ -131,7 +143,15 @@ class Games(Cog_Extension):
                 num = int(msg.content)
                 txt = self.data.get(msg.guild.id).game.attempt(num=num)
                 await msg.reply(txt)
-                if txt == "Correct!":
+                if self.data.get(msg.guild.id).game.win == True:
+                    self.data.get(msg.guild.id).__init__()
+            except ValueError:
+                pass
+        elif self.data.get(msg.guild.id).currgame == "3a2b":
+            try:
+                num = int(msg.content)
+                await msg.reply(self.data.get(msg.guild.id).game.attempt(num=num))
+                if self.data.get(msg.guild.id).game.win == True:
                     self.data.get(msg.guild.id).__init__()
             except ValueError:
                 pass
@@ -161,6 +181,40 @@ class Guess_The_Number:
         else:
             return f"Guess a number between {self.floor} ~ {self.ceil}"
         
+class Number_Wordle:
+    def __init__(self):
+        temp = [1,2,3,4,5,6,7,8,9]
+        self.target = random.sample(temp,4)
+        self.win = False
+
+    def attempt(self, num:int):
+        if num < 1000 or num > 9999:
+            return "guess a 4 digit number"
+        
+        attempt_lst = self.check_digits(num=num)
+        a = 0
+        b = 0
+        for i in range(4):
+            if attempt_lst[i] in self.target:
+                if attempt_lst[i] == self.target[i]:
+                    a += 1
+                else:
+                    b += 1
+        
+        if a == 4:
+            self.win = True
+            return "Correct!"
+
+        return f'a:{a}, b:{b}'
+
+    def check_digits(self, num:int):
+        thousands = num // 1000
+        hundreds = (num % 1000) // 100
+        tens = (num % 100) // 10
+        ones = num % 10
+
+        return [thousands, hundreds, tens, ones]
+
 
 async def setup(bot:commands.Bot):
     await bot.add_cog(Games(bot))
