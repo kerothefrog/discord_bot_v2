@@ -1,5 +1,6 @@
 import discord, json, asyncio, os
 from discord.ext import commands
+from get_time import get_time
 
 try:
     with open("token/token_local.json") as f:
@@ -29,7 +30,7 @@ async def load(ctx:commands.Context, extension):
         await ctx.reply(f'failed to load {extension}, {e.original}.')
     except Exception as e:
         await ctx.reply(f"something has gone wrong.")
-        print(f"bot:load:{e}")
+        print(f"[{get_time()}] bot:load:{e}")
 
 @bot.command(help="unload a extension, use 'file name'")
 async def unload(ctx:commands.Context, extension):
@@ -43,7 +44,7 @@ async def unload(ctx:commands.Context, extension):
         await ctx.reply(f'{extension} not found')
     except Exception as e:
         await ctx.reply(f"something has gone wrong.")
-        print(f"bot:unload:{e}")
+        print(f"[{get_time()}] bot:unload:{e}")
 
 @bot.command(help="reload a extension, use 'file name'")
 async def reload(ctx:commands.Context, extension):
@@ -59,7 +60,7 @@ async def reload(ctx:commands.Context, extension):
         await ctx.reply(f'failed to reload {extension}, {e.original}.')
     except Exception as e:
         await ctx.reply(f"something has gone wrong.")
-        print(f"bot:reload:{e}")
+        print(f"[{get_time()}] bot:reload:{e}")
 
 
 

@@ -1,6 +1,7 @@
 import json, discord, random, copy
 from core.classes import Cog_Extension
 from discord.ext import commands
+from get_time import get_time
 
 # every game class should have a parameter called "win"
 
@@ -39,7 +40,7 @@ class Games(Cog_Extension):
             await ctx.reply(embed=embed)
         except Exception as e:
             await ctx.reply("something has gone wrong")
-            print(f"games:avaliable_games:{e}")
+            print(f"[{get_time()}] games:avaliable_games:{e}")
 
     @commands.command(help="play game from avaliable games")
     async def play_game(self, ctx:commands.Context, *name):
@@ -73,7 +74,7 @@ class Games(Cog_Extension):
             await self.game_starting_words(ctx=ctx)
         except Exception as e:
             await ctx.reply("something has gone wrong")
-            print(f"games:play_game:{e}")
+            print(f"[{get_time()}] games:play_game:{e}")
 
     async def game_starting_words(self,ctx:commands.Context):
         try:
@@ -89,7 +90,7 @@ class Games(Cog_Extension):
             await ctx.reply(txt)
         except Exception as e:
             await ctx.reply("something has gone wrong")
-            print(f"games:game_starting_words:{e}")
+            print(f"[{get_time()}] games:game_starting_words:{e}")
 
     @commands.command(help="quit the game")
     async def quit_game(self, ctx:commands.Context):
@@ -109,7 +110,7 @@ class Games(Cog_Extension):
             await ctx.reply("Successfully quit the game")
         except Exception as e:
             await ctx.reply("something has gone wrong")
-            print(f"games:quit_game:{e}")
+            print(f"[{get_time()}] games:quit_game:{e}")
 
     @commands.command(help="show current game status")
     async def curr_game_status(self, ctx:commands.Context):
@@ -123,7 +124,7 @@ class Games(Cog_Extension):
             await ctx.reply(embed=embed)
         except Exception as e:
             await ctx.reply("something has gone wrong")
-            print(f"games:curr_game_status:{e}")
+            print(f"[{get_time()}] games:curr_game_status:{e}")
 
     @commands.Cog.listener()
     async def on_message(self, msg:discord.Message):
