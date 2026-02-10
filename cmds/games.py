@@ -27,8 +27,8 @@ class Games(Cog_Extension):
         self.data[guild_id] = Server_Game_Data()
 
 
-    @commands.command(help="games avaliable")
-    async def avaliable_games(self, ctx:commands.Context):
+    @commands.command(help="show games that are avaliable")
+    async def available_games(self, ctx:commands.Context):
         try:
             embed=discord.Embed(title="Avaliable games", color=0x7ae4ff)
             temp = 1
@@ -42,7 +42,7 @@ class Games(Cog_Extension):
             await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] games:avaliable_games:{e}")
 
-    @commands.command(help="play game from avaliable games")
+    @commands.command(help="play game from avaliable games, ?play_game [game name]")
     async def play_game(self, ctx:commands.Context, *name):
         try:
             if self.data.get(ctx.guild.id) == None:

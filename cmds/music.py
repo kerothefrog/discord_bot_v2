@@ -115,11 +115,15 @@ class Music(Cog_Extension):
             print(f"[{get_time()}] music:queue:{e}")
 
     # only adds song in to queue, still need to type ?play to play
-    @commands.command()
+    @commands.command(help="adds songs into queue, ?add [link]")
     async def add(self, ctx:commands.Context, link:str):
         try:
             if self.server_voices.get(ctx.guild.id) == None:
                 self.init_voice_client(guild_id=ctx.guild.id)
+
+            if self.is_connected(ctx=ctx) == None:
+                await ctx.reply("the bot isn't in a vc")
+                return
 
             if ctx.author.voice == None:
                 await ctx.reply("you are not in a vc")
@@ -143,7 +147,7 @@ class Music(Cog_Extension):
             await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] music:add:{e}")
 
-    @commands.command()
+    @commands.command(help="pause the music")
     async def pause(self, ctx:commands.Context):
         try:
             if self.server_voices.get(ctx.guild.id) == None:
@@ -175,7 +179,7 @@ class Music(Cog_Extension):
             await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] music:pause:{e}")
 
-    @commands.command()
+    @commands.command(help="resume the music")
     async def resume(self, ctx:commands.Context):
         try:
             if self.server_voices.get(ctx.guild.id) == None:
@@ -205,7 +209,7 @@ class Music(Cog_Extension):
             await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] music:resume:{e}")
 
-    @commands.command()
+    @commands.command(help="stop the music and clear the music queue")
     async def stop(self, ctx:commands.Context):
         try:
             if self.server_voices.get(ctx.guild.id) == None:
@@ -225,17 +229,17 @@ class Music(Cog_Extension):
 
             self.server_voices.get(ctx.guild.id).music_queue.clear()
             if not self.server_voices.get(ctx.guild.id).voice_client.is_playing():
-                await ctx.reply("no audio playing")
+                await ctx.reply("no audio playing, queue emptied")
                 return
             else:
                 self.server_voices.get(ctx.guild.id).voice_client.stop()
-                await ctx.reply("stopped")
+                await ctx.reply("stopped, queue emptied")
                 return
         except Exception as e:
             await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] music:stop:{e}")
 
-    @commands.command()
+    @commands.command(help="skip the current playing song")
     async def skip(self, ctx:commands.Context):
         if self.server_voices.get(ctx.guild.id) == None:
             self.init_voice_client(guild_id=ctx.guild.id)
@@ -259,16 +263,13 @@ class Music(Cog_Extension):
         else:
             if len(self.server_voices.get(ctx.guild.id).music_queue) > 0:
                 self.server_voices.get(ctx.guild.id).music_queue.pop(0)
+                await ctx.reply("skipped")
                 return
             else:
                 await ctx.reply("there are no songs in the queue")
                 return
 
-    @commands.command()
-    async def vctest(self, ctx:commands.Context):
-        await ctx.reply(f"playing:{self.server_voices.get(ctx.guild.id).voice_client.is_playing()}, paused:{self.server_voices.get(ctx.guild.id).voice_client.is_paused()}")
-
-    @commands.command()
+    @commands.command(help="start to play the songs in the music queue")
     async def play(self, ctx:commands.Context):
         try:
             if self.server_voices.get(ctx.guild.id) == None:
@@ -284,6 +285,14 @@ class Music(Cog_Extension):
             
             if ctx.author.voice.channel != self.server_voices.get(ctx.guild.id).voice_client.channel:
                 await ctx.reply("you are not in the same vc as the bot")
+                return
+            
+            if self.server_voices.get(ctx.guild.id).voice_client.is_playing():
+                await ctx.reply("the bot is already playing music")
+                return
+            
+            if self.server_voices.get(ctx.guild.id).voice_client.is_paused():
+                await ctx.reply("the music is paused")
                 return
             
             if self.server_voices.get(ctx.guild.id).music_queue == []:
@@ -302,13 +311,16 @@ class Music(Cog_Extension):
         
     def play_next(self, guild_id:int):
         try:
+            if len(self.server_voices.get(guild_id).music_queue) == 0:
+                # print(f"[{get_time()}] queue empty rahh")
+                return
+
             source = self.server_voices.get(guild_id).music_queue.pop(0).source
             with YoutubeDL(YDL_OPTS) as ydl:
                 info = ydl.extract_info(url=source, download=False)
 
             self.server_voices.get(guild_id).voice_client.play(source=discord.FFmpegPCMAudio(source=info.get('url'), **FFMPEG_OPTIONS), after=lambda e: self.play_next(guild_id=guild_id))
         except Exception as e:
-            # await ctx.reply("something has gone wrong")
             print(f"[{get_time()}] music:play_next:{e}")
 
 async def setup(bot:commands.Bot):
